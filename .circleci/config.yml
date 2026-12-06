@@ -6,9 +6,17 @@ jobs:
       - image: mcr.microsoft.com/dotnet/sdk:11.0
     steps:
       - checkout
+      - restore_cache:
+          keys:
+            - nuget-v1-{{ checksum "MathApp/MathApp.csproj" }}-{{ checksum "MathApp.Tests/MathApp.Tests.csproj" }}
+            - nuget-v1-
       - run:
           name: Restore dependencies
           command: dotnet restore
+      - save_cache:
+          key: nuget-v1-{{ checksum "MathApp/MathApp.csproj" }}-{{ checksum "MathApp.Tests/MathApp.Tests.csproj" }}
+          paths:
+            - ~/.nuget/packages
       - run:
           name: Build solution
           command: dotnet build --no-restore --configuration Release
@@ -16,8 +24,18 @@ jobs:
           name: Run tests
           command: dotnet test --no-build --configuration Release
 
+  format-check:
+    docker:
+      - image: mcr.microsoft.com/dotnet/sdk:11.0
+    steps:
+      - checkout
+      - run:
+          name: Check code formatting
+          command: dotnet format --verify-no-changes
+
 workflows:
   version: 2
   build-and-test-workflow:
     jobs:
       - build-and-test
+      - format-check
